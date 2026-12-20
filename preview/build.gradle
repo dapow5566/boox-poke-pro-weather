@@ -1,0 +1,32 @@
+plugins {
+    id 'java'
+    id 'application'
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_1_8
+    targetCompatibility = JavaVersion.VERSION_1_8
+}
+
+sourceSets {
+    main {
+        java {
+            srcDir '../app/src/main/java'
+            srcDir 'src/main/java'
+            include 'com/booxweather/core/**'
+            include 'com/booxweather/preview/**'
+        }
+    }
+}
+
+dependencies {
+    implementation 'org.json:json:20240303'
+}
+
+application {
+    mainClass = 'com.booxweather.preview.PreviewMain'
+}
+
+tasks.named('run') {
+    systemProperty 'preview.output.dir', rootProject.file('dist').absolutePath
+}

@@ -1,0 +1,67 @@
+plugins {
+    id 'com.android.application'
+}
+
+def localKeystore = rootProject.file('.toolchain/keystore/boox-weather.jks')
+
+android {
+    namespace 'com.booxweather'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.booxweather"
+        minSdk 23
+        targetSdk 28
+        versionCode 7
+        versionName "1.0.6"
+        testInstrumentationRunner "android.test.InstrumentationTestRunner"
+    }
+
+    signingConfigs {
+        release {
+            if (localKeystore.exists()) {
+                storeFile localKeystore
+                storePassword "booxweather"
+                keyAlias "booxweather"
+                keyPassword "booxweather"
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            shrinkResources false
+            if (localKeystore.exists()) {
+                signingConfig signingConfigs.release
+            } else {
+                signingConfig signingConfigs.debug
+            }
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+        debug {
+            applicationIdSuffix ".debug"
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    lint {
+        // 本專案為 BOOX Poke Pro (Android 6.0) 個人側載專用 APK，不上架 Google Play
+        disable 'ExpiredTargetSdkVersion'
+    }
+
+    testOptions {
+        unitTests.all {
+            systemProperty "preview.output.dir", rootProject.file("dist").absolutePath
+        }
+    }
+}
+
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.json:json:20240303'
+}

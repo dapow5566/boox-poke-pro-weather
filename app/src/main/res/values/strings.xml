@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">雙地電子紙天氣看板</string>
+    <string name="settings_title">看板設定</string>
+    <string name="notif_channel_name">定時天氣同步</string>
+    <string name="notif_syncing">正在透過 Wi-Fi 更新兩地天氣資料…</string>
+</resources>

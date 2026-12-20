@@ -1,0 +1,10 @@
+.toolchain/
+.gradle/
+build/
+app/build/
+dist/
+local.properties
+*.iml
+.idea/
+*.jks
+*.keystore
