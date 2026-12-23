@@ -144,10 +144,19 @@ public final class OpenMeteoParser {
                     int hourOfDay = extractHourInt(tStr);
                     int code = hCodes != null ? hCodes.optInt(idx, 3) : 3;
                     WeatherModels.WmoInfo hw = WeatherModels.decodeWmo(code, hourOfDay >= 6 && hourOfDay < 18);
+                    // 取該 3 小時區間 [idx, idx+2] 的最高降雨機率，避免漏掉兩格之間的短暫陣雨高峰
+                    double maxWindowPrecip = 0.0;
+                    int windowEnd = Math.min(hTimes.length(), idx + 3);
+                    for (int wIdx = idx; wIdx < windowEnd; wIdx++) {
+                        double p = optDouble(hPrecs, wIdx, 0.0);
+                        if (p > maxWindowPrecip) {
+                            maxWindowPrecip = p;
+                        }
+                    }
                     hourlyList.add(new WeatherModels.HourlyPoint(
                             label,
                             optDouble(hTemps, idx, currentTemp),
-                            (int) Math.round(optDouble(hPrecs, idx, 0.0)),
+                            (int) Math.round(maxWindowPrecip),
                             code,
                             hw.icon
                     ));

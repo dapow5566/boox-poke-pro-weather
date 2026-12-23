@@ -98,6 +98,10 @@ public class CoreLogicTest {
         assertEquals("良好", w.aqiLevel);
         assertEquals(2, w.daily.size());
         assertEquals(3, w.hourly.size());
+        // 驗證每 3 小時區間取最高降雨機率：max(10,15,20)=20, max(25,30,40)=40, max(50)=50
+        assertEquals(20, w.hourly.get(0).precipProb);
+        assertEquals(40, w.hourly.get(1).precipProb);
+        assertEquals(50, w.hourly.get(2).precipProb);
     }
 
     @Test

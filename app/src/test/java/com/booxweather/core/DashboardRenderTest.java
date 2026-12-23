@@ -9,6 +9,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.TimeZone;
 
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 /**
@@ -49,13 +50,13 @@ public class DashboardRenderTest {
         long now = cal.getTimeInMillis();
 
         List<WeatherModels.HourlyPoint> hourly = Arrays.asList(
-                new WeatherModels.HourlyPoint("06時", 18, 10, 2, "partly_cloudy"),
-                new WeatherModels.HourlyPoint("09時", 22, 20, 1, "mostly_clear"),
-                new WeatherModels.HourlyPoint("12時", 25, 30, 0, "clear"),
-                new WeatherModels.HourlyPoint("15時", 24, 60, 61, "rain")
+                new WeatherModels.HourlyPoint("06時", 18, 0, 2, "partly_cloudy"),
+                new WeatherModels.HourlyPoint("09時", 22, 4, 1, "mostly_clear"),
+                new WeatherModels.HourlyPoint("12時", 25, 10, 0, "clear"),
+                new WeatherModels.HourlyPoint("15時", 14, 100, 65, "heavy_rain")
         );
         List<WeatherModels.DailyForecast> daily = Arrays.asList(
-                new WeatherModels.DailyForecast("2026-12-20", "週日", 16, 25, 20, 2, "partly_cloudy", "多雲"),
+                new WeatherModels.DailyForecast("2026-12-20", "週日", 16, 25, 4, 2, "partly_cloudy", "多雲"),
                 new WeatherModels.DailyForecast("2026-12-21", "週一", 15, 23, 50, 61, "rain", "小雨")
         );
         WeatherModels.CityWeather c1 = new WeatherModels.CityWeather(
@@ -79,6 +80,12 @@ public class DashboardRenderTest {
         assertTrue(containsSubstring(s.drawnTexts, "苗栗縣三義鄉"));
         assertTrue(containsSubstring(s.drawnTexts, "大雨特報"));
         assertTrue(containsSubstring(s.drawnTexts, "12%"));
+        // v1.0.7: ≥10% (如 10%、50%、100%) 必顯示，<10% (如 0%、4%) 一律留白不顯示
+        assertTrue(s.drawnTexts.contains("10%"));
+        assertTrue(s.drawnTexts.contains("50%"));
+        assertTrue(s.drawnTexts.contains("100%"));
+        assertFalse(s.drawnTexts.contains("0%"));
+        assertFalse(s.drawnTexts.contains("4%"));
     }
 
     private boolean containsSubstring(List<String> texts, String sub) {
