@@ -29,8 +29,8 @@ public final class OpenMeteoParser {
                 Locale.US,
                 "%s?latitude=%.4f&longitude=%.4f&timezone=%s&forecast_days=6"
                         + "&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,wind_speed_10m"
-                        + "&hourly=temperature_2m,precipitation_probability,weather_code"
-                        + "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,uv_index_max,sunrise,sunset",
+                        + "&hourly=temperature_2m,precipitation_probability,precipitation,weather_code"
+                        + "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,uv_index_max,sunrise,sunset",
                 FORECAST_BASE_URL,
                 loc.latitude,
                 loc.longitude,
@@ -85,6 +85,7 @@ public final class OpenMeteoParser {
         double todayMin = currentTemp;
         double todayMax = currentTemp;
         int todayPrecip = 0;
+        double todayPrecipMm = 0.0;
         double uvMax = 0.0;
         String sunrise = "--:--";
         String sunset = "--:--";
@@ -95,6 +96,7 @@ public final class OpenMeteoParser {
             JSONArray mins = dailyObj.optJSONArray("temperature_2m_min");
             JSONArray maxs = dailyObj.optJSONArray("temperature_2m_max");
             JSONArray precs = dailyObj.optJSONArray("precipitation_probability_max");
+            JSONArray precipSums = dailyObj.optJSONArray("precipitation_sum");
             JSONArray codes = dailyObj.optJSONArray("weather_code");
             JSONArray uvs = dailyObj.optJSONArray("uv_index_max");
             JSONArray sunrises = dailyObj.optJSONArray("sunrise");
@@ -104,6 +106,7 @@ public final class OpenMeteoParser {
                 todayMin = optDouble(mins, 0, currentTemp);
                 todayMax = optDouble(maxs, 0, currentTemp);
                 todayPrecip = (int) Math.round(optDouble(precs, 0, 0.0));
+                todayPrecipMm = Math.max(0.0, optDouble(precipSums, 0, 0.0));
                 uvMax = optDouble(uvs, 0, 0.0);
                 sunrise = extractHm(optString(sunrises, 0));
                 sunset = extractHm(optString(sunsets, 0));
@@ -119,6 +122,7 @@ public final class OpenMeteoParser {
                             optDouble(mins, i, todayMin),
                             optDouble(maxs, i, todayMax),
                             (int) Math.round(optDouble(precs, i, 0.0)),
+                            Math.max(0.0, optDouble(precipSums, i, 0.0)),
                             code,
                             dw.icon,
                             dw.description
@@ -134,6 +138,7 @@ public final class OpenMeteoParser {
             JSONArray hTimes = hourlyObj.optJSONArray("time");
             JSONArray hTemps = hourlyObj.optJSONArray("temperature_2m");
             JSONArray hPrecs = hourlyObj.optJSONArray("precipitation_probability");
+            JSONArray hPrecipMms = hourlyObj.optJSONArray("precipitation");
             JSONArray hCodes = hourlyObj.optJSONArray("weather_code");
             if (hTimes != null && hTimes.length() > 0) {
                 int startIdx = findHourlyStartIndex(hTimes, currentTimeStr);
@@ -144,19 +149,25 @@ public final class OpenMeteoParser {
                     int hourOfDay = extractHourInt(tStr);
                     int code = hCodes != null ? hCodes.optInt(idx, 3) : 3;
                     WeatherModels.WmoInfo hw = WeatherModels.decodeWmo(code, hourOfDay >= 6 && hourOfDay < 18);
-                    // 取該 3 小時區間 [idx, idx+2] 的最高降雨機率，避免漏掉兩格之間的短暫陣雨高峰
+                    // 取該 3 小時區間 [idx, idx+2] 的最高降雨機率與累計總雨量(mm)
                     double maxWindowPrecip = 0.0;
+                    double sumWindowMm = 0.0;
                     int windowEnd = Math.min(hTimes.length(), idx + 3);
                     for (int wIdx = idx; wIdx < windowEnd; wIdx++) {
                         double p = optDouble(hPrecs, wIdx, 0.0);
                         if (p > maxWindowPrecip) {
                             maxWindowPrecip = p;
                         }
+                        double mm = optDouble(hPrecipMms, wIdx, 0.0);
+                        if (mm > 0.0) {
+                            sumWindowMm += mm;
+                        }
                     }
                     hourlyList.add(new WeatherModels.HourlyPoint(
                             label,
                             optDouble(hTemps, idx, currentTemp),
                             (int) Math.round(maxWindowPrecip),
+                            sumWindowMm,
                             code,
                             hw.icon
                     ));
@@ -198,6 +209,7 @@ public final class OpenMeteoParser {
                 todayMin,
                 todayMax,
                 todayPrecip,
+                todayPrecipMm,
                 uvMax,
                 sunrise,
                 sunset,

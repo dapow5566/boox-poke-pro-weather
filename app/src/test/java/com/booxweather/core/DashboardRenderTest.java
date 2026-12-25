@@ -50,22 +50,22 @@ public class DashboardRenderTest {
         long now = cal.getTimeInMillis();
 
         List<WeatherModels.HourlyPoint> hourly = Arrays.asList(
-                new WeatherModels.HourlyPoint("06時", 18, 0, 2, "partly_cloudy"),
-                new WeatherModels.HourlyPoint("09時", 22, 4, 1, "mostly_clear"),
-                new WeatherModels.HourlyPoint("12時", 25, 10, 0, "clear"),
-                new WeatherModels.HourlyPoint("15時", 14, 100, 65, "heavy_rain")
+                new WeatherModels.HourlyPoint("06時", 18, 0, 0.0, 2, "partly_cloudy"),
+                new WeatherModels.HourlyPoint("09時", 22, 4, 0.3, 1, "mostly_clear"),
+                new WeatherModels.HourlyPoint("12時", 25, 10, 0.4, 0, "clear"),
+                new WeatherModels.HourlyPoint("15時", 14, 100, 14.2, 65, "heavy_rain")
         );
         List<WeatherModels.DailyForecast> daily = Arrays.asList(
-                new WeatherModels.DailyForecast("2026-12-20", "週日", 16, 25, 4, 2, "partly_cloudy", "多雲"),
-                new WeatherModels.DailyForecast("2026-12-21", "週一", 15, 23, 50, 61, "rain", "小雨")
+                new WeatherModels.DailyForecast("2026-12-20", "週日", 16, 25, 4, 0.2, 2, "partly_cloudy", "多雲"),
+                new WeatherModels.DailyForecast("2026-12-21", "週一", 15, 23, 50, 3.6, 61, "rain", "小雨")
         );
         WeatherModels.CityWeather c1 = new WeatherModels.CityWeather(
                 "台中市南屯區", now, 22, 23, 68, 8, 2, "多雲時晴", "partly_cloudy", true,
-                17, 26, 25, 5.2, "06:34", "17:15", 45, 11.0, "良好", hourly, daily
+                17, 26, 25, 1.8, 5.2, "06:34", "17:15", 45, 11.0, "良好", hourly, daily
         );
         WeatherModels.CityWeather c2 = new WeatherModels.CityWeather(
                 "苗栗縣三義鄉", now, 18, 17, 85, 12, 61, "小雨", "rain", true,
-                14, 21, 70, 3.0, "06:35", "17:14", 28, 7.0, "良好", hourly, daily
+                14, 21, 70, 37.0, 3.0, "06:35", "17:14", 28, 7.0, "良好", hourly, daily
         );
 
         RecordingSurface s = new RecordingSurface();
@@ -80,12 +80,19 @@ public class DashboardRenderTest {
         assertTrue(containsSubstring(s.drawnTexts, "苗栗縣三義鄉"));
         assertTrue(containsSubstring(s.drawnTexts, "大雨特報"));
         assertTrue(containsSubstring(s.drawnTexts, "12%"));
-        // v1.0.7: ≥10% (如 10%、50%、100%) 必顯示，<10% (如 0%、4%) 一律留白不顯示
+        // v1.0.8: ≥10% 與 ≥0.5mm 必顯示，<10% 或 <0.5mm 一律留白不顯示
         assertTrue(s.drawnTexts.contains("10%"));
         assertTrue(s.drawnTexts.contains("50%"));
         assertTrue(s.drawnTexts.contains("100%"));
+        assertTrue(s.drawnTexts.contains("14mm"));
+        assertTrue(s.drawnTexts.contains("3.6mm"));
+        assertTrue(s.drawnTexts.contains("1.8mm"));
+        assertTrue(s.drawnTexts.contains("37mm"));
         assertFalse(s.drawnTexts.contains("0%"));
         assertFalse(s.drawnTexts.contains("4%"));
+        assertFalse(s.drawnTexts.contains("0.3mm"));
+        assertFalse(s.drawnTexts.contains("0.4mm"));
+        assertFalse(s.drawnTexts.contains("0.2mm"));
     }
 
     private boolean containsSubstring(List<String> texts, String sub) {

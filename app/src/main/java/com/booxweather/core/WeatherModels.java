@@ -100,13 +100,19 @@ public final class WeatherModels {
         public final String timeLabel;
         public final double temp;
         public final int precipProb;
+        public final double precipMm;
         public final int weatherCode;
         public final String icon;
 
         public HourlyPoint(String timeLabel, double temp, int precipProb, int weatherCode, String icon) {
+            this(timeLabel, temp, precipProb, 0.0, weatherCode, icon);
+        }
+
+        public HourlyPoint(String timeLabel, double temp, int precipProb, double precipMm, int weatherCode, String icon) {
             this.timeLabel = timeLabel;
             this.temp = temp;
             this.precipProb = precipProb;
+            this.precipMm = Math.max(0.0, precipMm);
             this.weatherCode = weatherCode;
             this.icon = icon;
         }
@@ -118,6 +124,7 @@ public final class WeatherModels {
         public final double tempMin;
         public final double tempMax;
         public final int precipProb;
+        public final double precipSumMm;
         public final int weatherCode;
         public final String icon;
         public final String description;
@@ -132,11 +139,26 @@ public final class WeatherModels {
                 String icon,
                 String description
         ) {
+            this(dateStr, weekdayLabel, tempMin, tempMax, precipProb, 0.0, weatherCode, icon, description);
+        }
+
+        public DailyForecast(
+                String dateStr,
+                String weekdayLabel,
+                double tempMin,
+                double tempMax,
+                int precipProb,
+                double precipSumMm,
+                int weatherCode,
+                String icon,
+                String description
+        ) {
             this.dateStr = dateStr;
             this.weekdayLabel = weekdayLabel;
             this.tempMin = tempMin;
             this.tempMax = tempMax;
             this.precipProb = precipProb;
+            this.precipSumMm = Math.max(0.0, precipSumMm);
             this.weatherCode = weatherCode;
             this.icon = icon;
             this.description = description;
@@ -157,6 +179,7 @@ public final class WeatherModels {
         public final double todayMin;
         public final double todayMax;
         public final int todayPrecipProb;
+        public final double todayPrecipMm;
         public final double uvIndexMax;
         public final String sunrise;
         public final String sunset;
@@ -189,6 +212,35 @@ public final class WeatherModels {
                 List<HourlyPoint> hourly,
                 List<DailyForecast> daily
         ) {
+            this(locationName, fetchedAtMillis, currentTemp, apparentTemp, humidity, windSpeed, weatherCode,
+                    description, icon, isDay, todayMin, todayMax, todayPrecipProb, 0.0, uvIndexMax,
+                    sunrise, sunset, usAqi, pm25, aqiLevel, hourly, daily);
+        }
+
+        public CityWeather(
+                String locationName,
+                long fetchedAtMillis,
+                double currentTemp,
+                double apparentTemp,
+                int humidity,
+                double windSpeed,
+                int weatherCode,
+                String description,
+                String icon,
+                boolean isDay,
+                double todayMin,
+                double todayMax,
+                int todayPrecipProb,
+                double todayPrecipMm,
+                double uvIndexMax,
+                String sunrise,
+                String sunset,
+                Integer usAqi,
+                Double pm25,
+                String aqiLevel,
+                List<HourlyPoint> hourly,
+                List<DailyForecast> daily
+        ) {
             this.locationName = locationName;
             this.fetchedAtMillis = fetchedAtMillis;
             this.currentTemp = currentTemp;
@@ -202,6 +254,7 @@ public final class WeatherModels {
             this.todayMin = todayMin;
             this.todayMax = todayMax;
             this.todayPrecipProb = todayPrecipProb;
+            this.todayPrecipMm = Math.max(0.0, todayPrecipMm);
             this.uvIndexMax = uvIndexMax;
             this.sunrise = sunrise == null ? "--:--" : sunrise;
             this.sunset = sunset == null ? "--:--" : sunset;

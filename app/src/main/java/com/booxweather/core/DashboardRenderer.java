@@ -31,6 +31,8 @@ public final class DashboardRenderer {
     private static final float ADVICE_TOP = 982f;
     private static final float ADVICE_HEIGHT = 72f;
     private static final int MIN_DISPLAY_RAIN_PROB = 10;
+    private static final double MIN_DISPLAY_RAIN_MM = 0.5;
+    private static final int RAIN_TEXT_LIGHT = 0xFF888888;
 
     private static final TimeZone TAIPEI_TZ = TimeZone.getTimeZone("Asia/Taipei");
 
@@ -215,21 +217,21 @@ public final class DashboardRenderer {
         float curY = y + titleH + (compact ? 8f : 10f);
 
         // 2. 核心即時區 + 2x2 環境指標
-        float heroH = compact ? 176f : 190f;
+        float heroH = compact ? 168f : 184f;
         drawHeroBlock(s, city, innerX, curY, innerW, heroH, compact);
-        curY += heroH + (compact ? 6f : 10f);
+        curY += heroH + (compact ? 6f : 8f);
 
         // 分隔線
         s.drawLine(innerX, curY, innerX + innerW, curY, 1.5f, DrawSurface.LIGHT);
-        curY += (compact ? 6f : 8f);
+        curY += (compact ? 5f : 7f);
 
-        // 3. 未來 24 小時氣溫折線＋視覺化降雨長條圖
-        float dailyH = compact ? 214f : 230f;
-        float chartBottom = y + h - pad - dailyH - (compact ? 8f : 12f);
+        // 3. 未來 24 小時氣溫折線＋視覺化降雨長條圖（方案 B：柱頂雙行 %＋mm）
+        float dailyH = compact ? 210f : 226f;
+        float chartBottom = y + h - pad - dailyH - (compact ? 7f : 10f);
         float chartH = Math.max(200f, chartBottom - curY);
-        drawHourlyChart(s, city.hourly, innerX, curY, innerW, chartH);
+        drawHourlyChart(s, city.hourly, innerX, curY, innerW, chartH, compact);
 
-        // 4. 未來 4 天預報橫列（含大字＋視覺化降雨進度條）
+        // 4. 未來 4 天預報橫列（方案 B：進度條上方左 % 右 mm 並排）
         float dailyTop = y + h - pad - dailyH;
         drawDailyForecastRow(s, city.daily, innerX, dailyTop, innerW, dailyH);
     }
@@ -245,17 +247,17 @@ public final class DashboardRenderer {
     ) {
         // 左側：大型向量天氣圖示
         float iconAreaW = 114f;
-        WeatherIconPainter.drawWeatherIcon(s, city.icon, x + iconAreaW * 0.48f, y + h * 0.46f, compact ? 102f : 108f);
+        WeatherIconPainter.drawWeatherIcon(s, city.icon, x + iconAreaW * 0.48f, y + h * 0.46f, compact ? 100f : 106f);
 
         // 中央：超大即時溫度 + 體感 + 今日高低溫
         float tempX = x + iconAreaW + 6f;
         String tempStr = String.format(Locale.US, "%d°", Math.round(city.currentTemp));
-        s.drawTextTop(tempStr, tempX, y - (compact ? 10f : 6f), compact ? 98f : 106f, true, DrawSurface.BLACK, DrawSurface.Align.LEFT);
+        s.drawTextTop(tempStr, tempX, y - (compact ? 10f : 8f), compact ? 96f : 104f, true, DrawSurface.BLACK, DrawSurface.Align.LEFT);
 
         String feelsStr = String.format(Locale.US, "體感 %d°", Math.round(city.apparentTemp));
         String rangeStr = String.format(Locale.US, "%d°~%d°", Math.round(city.todayMin), Math.round(city.todayMax));
-        s.drawTextTop(feelsStr, tempX + 4f, y + h - (compact ? 70f : 76f), compact ? 26f : 27f, true, DrawSurface.DARK, DrawSurface.Align.LEFT);
-        s.drawTextTop(rangeStr, tempX + 4f, y + h - (compact ? 38f : 42f), compact ? 29f : 30f, true, DrawSurface.BLACK, DrawSurface.Align.LEFT);
+        s.drawTextTop(feelsStr, tempX + 4f, y + h - (compact ? 68f : 74f), compact ? 25f : 27f, true, DrawSurface.DARK, DrawSurface.Align.LEFT);
+        s.drawTextTop(rangeStr, tempX + 4f, y + h - (compact ? 37f : 41f), compact ? 28f : 30f, true, DrawSurface.BLACK, DrawSurface.Align.LEFT);
 
         // 右側：2x2 放大環境指標小卡
         float gridW = 326f;
@@ -277,7 +279,7 @@ public final class DashboardRenderer {
             aqiVal = "--";
         }
 
-        drawRainMetricTile(s, gridX, y, cellW, cellH, "今日降雨", city.todayPrecipProb, compact);
+        drawRainMetricTile(s, gridX, y, cellW, cellH, "今日降雨", city.todayPrecipProb, city.todayPrecipMm, compact);
         drawMetricTile(s, gridX + cellW + cellGap, y, cellW, cellH, "相對濕度", humidVal, compact);
         drawMetricTile(s, gridX, y + cellH + cellGap, cellW, cellH, "紫外線 UVI", uvVal, compact);
         drawMetricTile(s, gridX + cellW + cellGap, y + cellH + cellGap, cellW, cellH, aqiLabel, aqiVal, compact);
@@ -291,18 +293,25 @@ public final class DashboardRenderer {
             float h,
             String label,
             int prob,
+            double todayMm,
             boolean compact
     ) {
         s.fillRoundRect(x, y, w, h, 8f, DrawSurface.SOFT_BG);
         s.strokeRoundRect(x, y, w, h, 8f, 1.8f, DrawSurface.DARK);
-        s.drawTextTop(label, x + 10f, y + (compact ? 4f : 6f), 21f, true, DrawSurface.DARK, DrawSurface.Align.LEFT);
-        if (prob >= MIN_DISPLAY_RAIN_PROB) {
-            s.drawTextTop(prob + "%", x + w - 10f, y + (compact ? 25f : 28f), compact ? 29f : 31f, true, DrawSurface.BLACK, DrawSurface.Align.RIGHT);
-            WeatherIconPainter.drawDroplet(s, x + 22f, y + (compact ? 43f : 48f), 21f, rainGrayscaleColor(prob));
-        } else {
-            s.drawTextTop("<10%", x + w - 10f, y + (compact ? 25f : 28f), compact ? 27f : 29f, true, DrawSurface.MID, DrawSurface.Align.RIGHT);
+        s.drawTextTop(label, x + 8f, y + (compact ? 4f : 6f), 18f, true, DrawSurface.DARK, DrawSurface.Align.LEFT);
+
+        int rainTxtColor = rainTextColor(prob);
+        if (todayMm >= MIN_DISPLAY_RAIN_MM) {
+            s.drawTextTop(formatMm(todayMm), x + w - 8f, y + (compact ? 4f : 6f), 18f, true, rainTxtColor, DrawSurface.Align.RIGHT);
         }
-        drawRainBar(s, x + 10f, y + h - (compact ? 16f : 18f), w - 20f, 11f, prob);
+
+        if (prob >= MIN_DISPLAY_RAIN_PROB) {
+            s.drawTextTop(prob + "%", x + w - 10f, y + (compact ? 24f : 27f), compact ? 28f : 30f, true, rainTxtColor, DrawSurface.Align.RIGHT);
+            WeatherIconPainter.drawDroplet(s, x + 22f, y + (compact ? 42f : 46f), 21f, rainGrayscaleColor(prob));
+        } else {
+            s.drawTextTop("<10%", x + w - 10f, y + (compact ? 24f : 27f), compact ? 26f : 28f, true, DrawSurface.MID, DrawSurface.Align.RIGHT);
+        }
+        drawRainBar(s, x + 10f, y + h - (compact ? 15f : 17f), w - 20f, 11f, prob);
     }
 
     private static void drawMetricTile(
@@ -317,10 +326,10 @@ public final class DashboardRenderer {
     ) {
         s.fillRoundRect(x, y, w, h, 8f, DrawSurface.SOFT_BG);
         s.strokeRoundRect(x, y, w, h, 8f, 1.6f, DrawSurface.LIGHT);
-        s.drawTextTop(label, x + 10f, y + (compact ? 5f : 7f), 21f, true, DrawSurface.MID, DrawSurface.Align.LEFT);
-        float valSize = compact ? 29f : 31f;
+        s.drawTextTop(label, x + 10f, y + (compact ? 5f : 6f), 21f, true, DrawSurface.MID, DrawSurface.Align.LEFT);
+        float valSize = compact ? 28f : 30f;
         String fitVal = s.fitText(value, w - 18f, valSize, true);
-        s.drawTextTop(fitVal, x + 10f, y + h - (compact ? 42f : 46f), valSize, true, DrawSurface.BLACK, DrawSurface.Align.LEFT);
+        s.drawTextTop(fitVal, x + 10f, y + h - (compact ? 40f : 44f), valSize, true, DrawSurface.BLACK, DrawSurface.Align.LEFT);
     }
 
     private static void drawHourlyChart(
@@ -329,14 +338,16 @@ public final class DashboardRenderer {
             float x,
             float y,
             float w,
-            float h
+            float h,
+            boolean compact
     ) {
         // 放大區段標題與右側圖例（含 3 階灰階降雨圖示，與下方進度條灰階完全一致）
         s.drawTextTop("未來 24 小時趨勢", x, y - 2f, 28f, true, DrawSurface.BLACK, DrawSurface.Align.LEFT);
 
         float legRight = x + w;
-        s.drawTextTop("降雨%", legRight, y + 2f, 23f, true, DrawSurface.DARK, DrawSurface.Align.RIGHT);
-        float wRain = s.measureText("降雨%", 23f, true);
+        String rainLeg = "降雨%·mm";
+        s.drawTextTop(rainLeg, legRight, y + 2f, 22f, true, DrawSurface.DARK, DrawSurface.Align.RIGHT);
+        float wRain = s.measureText(rainLeg, 22f, true);
         float rampRight = legRight - wRain - 8f;
         float barBaseY = y + 26f;
         // 3 階遞增灰階柱圖例：淺灰(10-24%)、中灰(25-49%)、純黑(≥50%)
@@ -347,12 +358,12 @@ public final class DashboardRenderer {
         s.fillRect(rampRight - 9f, barBaseY - 19f, 7f, 19f, DrawSurface.BLACK);
         s.strokeRect(rampRight - 9f, barBaseY - 19f, 7f, 19f, 1.2f, DrawSurface.BLACK);
 
-        float tempLegRight = rampRight - 42f;
-        s.drawTextTop("氣溫", tempLegRight, y + 2f, 23f, true, DrawSurface.BLACK, DrawSurface.Align.RIGHT);
-        float wTemp = s.measureText("氣溫", 23f, true);
-        s.drawLine(tempLegRight - wTemp - 36f, y + 17f, tempLegRight - wTemp - 8f, y + 17f, 4f, DrawSurface.BLACK);
-        s.fillCircle(tempLegRight - wTemp - 22f, y + 17f, 5.5f, DrawSurface.WHITE);
-        s.strokeCircle(tempLegRight - wTemp - 22f, y + 17f, 5.5f, 2.8f, DrawSurface.BLACK);
+        float tempLegRight = rampRight - 40f;
+        s.drawTextTop("氣溫", tempLegRight, y + 2f, 22f, true, DrawSurface.BLACK, DrawSurface.Align.RIGHT);
+        float wTemp = s.measureText("氣溫", 22f, true);
+        s.drawLine(tempLegRight - wTemp - 34f, y + 17f, tempLegRight - wTemp - 8f, y + 17f, 4f, DrawSurface.BLACK);
+        s.fillCircle(tempLegRight - wTemp - 21f, y + 17f, 5.5f, DrawSurface.WHITE);
+        s.strokeCircle(tempLegRight - wTemp - 21f, y + 17f, 5.5f, 2.8f, DrawSurface.BLACK);
 
         if (hourly == null || hourly.size() < 2) {
             s.drawTextTop("無逐時預報資料", x + w / 2f, y + h * 0.48f, 26f, true, DrawSurface.MID, DrawSurface.Align.CENTER);
@@ -360,13 +371,13 @@ public final class DashboardRenderer {
         }
 
         int n = Math.min(8, hourly.size());
-        float chartTop = y + 38f;
-        float labelAxisY = y + h - 31f;
+        float chartTop = y + 36f;
+        float labelAxisY = y + h - 30f;
         float rainBottom = labelAxisY - 6f;
-        // 降雨柱狀區約佔 31% 圖表高度，上方預留充裕空間給 24px 粗體 % 與 29px 粗體溫度（即使最低溫＋100%降雨也不重疊）
-        float rainMaxH = Math.max(46f, (rainBottom - chartTop) * 0.31f);
-        float tempTop = chartTop + 38f;
-        float tempBottom = rainBottom - rainMaxH - 38f;
+        // 方案 B：柱頂雙行（%＋mm），預留 54px 上方標籤空間確保與氣溫曲線零重疊
+        float rainMaxH = Math.max(38f, (rainBottom - chartTop) * 0.26f);
+        float tempTop = chartTop + 36f;
+        float tempBottom = rainBottom - rainMaxH - 54f;
 
         double minT = Double.MAX_VALUE;
         double maxT = -Double.MAX_VALUE;
@@ -399,34 +410,45 @@ public final class DashboardRenderer {
             WeatherModels.HourlyPoint pt = hourly.get(i);
             px[i] = x + padX + stepX * i;
             double norm = (pt.temp - minT) / (maxT - minT);
-            py[i] = tempBottom - (float) (norm * Math.max(26f, tempBottom - tempTop));
+            py[i] = tempBottom - (float) (norm * Math.max(24f, tempBottom - tempTop));
 
-            // 降雨機率柱狀條與 24px 粗體百分比（≥10% 才顯示，並與下方進度條共用同一套 3 階灰階：10-24%淺灰 / 25-49%中灰 / ≥50%純黑）
+            // 方案 B：≥10% 繪製 3 階灰階柱狀條，柱頂顯示 % 與 3 小時累計雨量(≥0.5mm)，文字深淺隨灰階同步變化
             int prob = Math.max(0, Math.min(100, pt.precipProb));
+            boolean showBar = prob >= MIN_DISPLAY_RAIN_PROB;
+            boolean showMm = pt.precipMm >= MIN_DISPLAY_RAIN_MM;
             float barW = Math.min(44f, stepX * 0.56f);
-            if (prob >= MIN_DISPLAY_RAIN_PROB) {
+            int txtColor = rainTextColor(prob);
+
+            if (showBar) {
                 float barH = Math.max(10f, (prob / 100f) * rainMaxH);
                 int barColor = rainGrayscaleColor(prob);
                 s.fillRect(px[i] - barW / 2f, rainBottom - barH, barW, barH, barColor);
                 s.strokeRect(px[i] - barW / 2f, rainBottom - barH, barW, barH, 1.8f, DrawSurface.BLACK);
 
-                int txtColor = prob >= 50 ? DrawSurface.BLACK : DrawSurface.DARK;
-                s.drawTextTop(prob + "%", px[i], rainBottom - barH - 30f, 24f, true, txtColor, DrawSurface.Align.CENTER);
+                if (showMm) {
+                    s.drawTextTop(prob + "%", px[i], rainBottom - barH - 48f, 21f, true, txtColor, DrawSurface.Align.CENTER);
+                    s.drawTextTop(formatMm(pt.precipMm), px[i], rainBottom - barH - 24f, 19f, true, txtColor, DrawSurface.Align.CENTER);
+                } else {
+                    s.drawTextTop(prob + "%", px[i], rainBottom - barH - 28f, 22f, true, txtColor, DrawSurface.Align.CENTER);
+                }
+            } else if (showMm) {
+                s.drawTextTop(formatMm(pt.precipMm), px[i], rainBottom - 24f, 19f, true, txtColor, DrawSurface.Align.CENTER);
             }
 
             // X 軸時間標籤（25px 粗體）
             s.drawTextTop(pt.timeLabel, px[i], labelAxisY, 25f, true, DrawSurface.BLACK, DrawSurface.Align.CENTER);
         }
 
-        // 氣溫折線與 29px 粗體數字
+        // 氣溫折線與放大粗體數字
         for (int i = 0; i < n - 1; i++) {
             s.drawLine(px[i], py[i], px[i + 1], py[i + 1], 4.5f, DrawSurface.BLACK);
         }
+        float tempFont = compact ? 27f : 29f;
         for (int i = 0; i < n; i++) {
             s.fillCircle(px[i], py[i], 6.5f, DrawSurface.WHITE);
             s.strokeCircle(px[i], py[i], 6.5f, 3.4f, DrawSurface.BLACK);
             String tLabel = String.format(Locale.US, "%d°", Math.round(hourly.get(i).temp));
-            s.drawTextTop(tLabel, px[i], py[i] - 42f, 29f, true, DrawSurface.BLACK, DrawSurface.Align.CENTER);
+            s.drawTextTop(tLabel, px[i], py[i] - (compact ? 39f : 42f), tempFont, true, DrawSurface.BLACK, DrawSurface.Align.CENTER);
         }
     }
 
@@ -453,19 +475,29 @@ public final class DashboardRenderer {
             float center = cx + cardW / 2f;
             s.drawTextTop(d.weekdayLabel, center, y + 8f, 28f, true, DrawSurface.BLACK, DrawSurface.Align.CENTER);
 
-            WeatherIconPainter.drawWeatherIcon(s, d.icon, center, y + 76f, 56f);
+            WeatherIconPainter.drawWeatherIcon(s, d.icon, center, y + 74f, 54f);
 
             String tempRange = String.format(Locale.US, "%d°/%d°", Math.round(d.tempMax), Math.round(d.tempMin));
-            s.drawTextTop(tempRange, center, y + h - 102f, 28f, true, DrawSurface.BLACK, DrawSurface.Align.CENTER);
+            s.drawTextTop(tempRange, center, y + h - 100f, 28f, true, DrawSurface.BLACK, DrawSurface.Align.CENTER);
 
-            // 降雨機率視覺化區（≥10% 才顯示水滴＋粗體百分比＋灰階降雨量條；<10% 保持清爽留白）
-            if (d.precipProb >= MIN_DISPLAY_RAIN_PROB) {
-                String pStr = d.precipProb + "%";
-                float pW = s.measureText(pStr, 24f, true);
-                float totalW = 22f + pW;
-                float startX = center - totalW / 2f;
-                WeatherIconPainter.drawDroplet(s, startX + 8f, y + h - 46f, 21f, rainGrayscaleColor(d.precipProb));
-                s.drawTextTop(pStr, startX + 21f, y + h - 62f, 24f, true, d.precipProb >= 50 ? DrawSurface.BLACK : DrawSurface.DARK, DrawSurface.Align.LEFT);
+            // 方案 B：進度條在最底，條上方左 💧機率%、右 日雨量(≥0.5mm) 並排，顏色與 3 階灰階同步
+            boolean showProb = d.precipProb >= MIN_DISPLAY_RAIN_PROB;
+            boolean showMm = d.precipSumMm >= MIN_DISPLAY_RAIN_MM;
+            if (showProb || showMm) {
+                int txtColor = rainTextColor(d.precipProb);
+                if (showProb && showMm) {
+                    WeatherIconPainter.drawDroplet(s, cx + 18f, y + h - 46f, 18f, rainGrayscaleColor(d.precipProb));
+                    s.drawTextTop(d.precipProb + "%", cx + 29f, y + h - 60f, 21f, true, txtColor, DrawSurface.Align.LEFT);
+                    s.drawTextTop(formatMm(d.precipSumMm), cx + cardW - 10f, y + h - 59f, 20f, true, txtColor, DrawSurface.Align.RIGHT);
+                } else if (showProb) {
+                    String pStr = d.precipProb + "%";
+                    float pW = s.measureText(pStr, 23f, true);
+                    float startX = center - (21f + pW) / 2f;
+                    WeatherIconPainter.drawDroplet(s, startX + 8f, y + h - 46f, 20f, rainGrayscaleColor(d.precipProb));
+                    s.drawTextTop(pStr, startX + 20f, y + h - 61f, 23f, true, txtColor, DrawSurface.Align.LEFT);
+                } else {
+                    s.drawTextTop(formatMm(d.precipSumMm), center, y + h - 60f, 21f, true, txtColor, DrawSurface.Align.CENTER);
+                }
 
                 drawRainBar(s, cx + 12f, y + h - 24f, cardW - 24f, 14f, d.precipProb);
             }
@@ -473,13 +505,33 @@ public final class DashboardRenderer {
     }
 
     /**
-     * 統一的電子紙 3 階降雨灰階分級（24H 柱狀圖、4 日預報條與今日降雨共用）：
+     * 精簡高可讀雨量格式：0.5–9.9mm 保留 1 位小數（如 1.4mm），≥10mm 四捨五入整數（如 14mm）。
+     */
+    static String formatMm(double mm) {
+        if (mm < 10.0) {
+            return String.format(Locale.US, "%.1fmm", mm);
+        }
+        return String.format(Locale.US, "%dmm", Math.round(mm));
+    }
+
+    /**
+     * 統一的電子紙 3 階降雨灰階分級（24H 柱狀圖、4 日預報條與水滴共用）：
      * ≥50% 純黑、25%–49% 中灰、10%–24% 淺灰。
      */
     private static int rainGrayscaleColor(int prob) {
         if (prob >= 50) return DrawSurface.BLACK;
         if (prob >= 25) return DrawSurface.MID;
         return DrawSurface.LIGHT;
+    }
+
+    /**
+     * 與 3 階降雨柱狀圖同步的文字深淺（確保 10–24% 淺階在電子紙白底上仍清晰可讀）：
+     * ≥50% 純黑(#000000)、25%–49% 中灰(#6E6E6E)、<25% 淺中灰(#888888)。
+     */
+    private static int rainTextColor(int prob) {
+        if (prob >= 50) return DrawSurface.BLACK;
+        if (prob >= 25) return DrawSurface.MID;
+        return RAIN_TEXT_LIGHT;
     }
 
     /**
