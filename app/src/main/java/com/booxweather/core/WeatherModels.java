@@ -99,18 +99,32 @@ public final class WeatherModels {
     public static final class HourlyPoint {
         public final String timeLabel;
         public final double temp;
+        public final double apparentTemp;
         public final int precipProb;
         public final double precipMm;
         public final int weatherCode;
         public final String icon;
 
         public HourlyPoint(String timeLabel, double temp, int precipProb, int weatherCode, String icon) {
-            this(timeLabel, temp, precipProb, 0.0, weatherCode, icon);
+            this(timeLabel, temp, Double.NaN, precipProb, 0.0, weatherCode, icon);
         }
 
         public HourlyPoint(String timeLabel, double temp, int precipProb, double precipMm, int weatherCode, String icon) {
+            this(timeLabel, temp, Double.NaN, precipProb, precipMm, weatherCode, icon);
+        }
+
+        public HourlyPoint(
+                String timeLabel,
+                double temp,
+                double apparentTemp,
+                int precipProb,
+                double precipMm,
+                int weatherCode,
+                String icon
+        ) {
             this.timeLabel = timeLabel;
             this.temp = temp;
+            this.apparentTemp = apparentTemp;
             this.precipProb = precipProb;
             this.precipMm = Math.max(0.0, precipMm);
             this.weatherCode = weatherCode;

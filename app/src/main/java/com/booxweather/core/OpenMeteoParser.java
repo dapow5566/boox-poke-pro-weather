@@ -29,7 +29,7 @@ public final class OpenMeteoParser {
                 Locale.US,
                 "%s?latitude=%.4f&longitude=%.4f&timezone=%s&forecast_days=6"
                         + "&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,wind_speed_10m"
-                        + "&hourly=temperature_2m,precipitation_probability,precipitation,weather_code"
+                        + "&hourly=temperature_2m,apparent_temperature,precipitation_probability,precipitation,weather_code"
                         + "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,uv_index_max,sunrise,sunset",
                 FORECAST_BASE_URL,
                 loc.latitude,
@@ -137,6 +137,7 @@ public final class OpenMeteoParser {
         if (hourlyObj != null) {
             JSONArray hTimes = hourlyObj.optJSONArray("time");
             JSONArray hTemps = hourlyObj.optJSONArray("temperature_2m");
+            JSONArray hApparentTemps = hourlyObj.optJSONArray("apparent_temperature");
             JSONArray hPrecs = hourlyObj.optJSONArray("precipitation_probability");
             JSONArray hPrecipMms = hourlyObj.optJSONArray("precipitation");
             JSONArray hCodes = hourlyObj.optJSONArray("weather_code");
@@ -163,9 +164,11 @@ public final class OpenMeteoParser {
                             sumWindowMm += mm;
                         }
                     }
+                    double apparent = optDoubleNullable(hApparentTemps, idx);
                     hourlyList.add(new WeatherModels.HourlyPoint(
                             label,
                             optDouble(hTemps, idx, currentTemp),
+                            apparent,
                             (int) Math.round(maxWindowPrecip),
                             sumWindowMm,
                             code,
@@ -237,6 +240,11 @@ public final class OpenMeteoParser {
         if (arr == null || idx < 0 || idx >= arr.length() || arr.isNull(idx)) return fallback;
         double v = arr.optDouble(idx, fallback);
         return Double.isNaN(v) ? fallback : v;
+    }
+
+    private static double optDoubleNullable(JSONArray arr, int idx) {
+        if (arr == null || idx < 0 || idx >= arr.length() || arr.isNull(idx)) return Double.NaN;
+        return arr.optDouble(idx, Double.NaN);
     }
 
     private static String optString(JSONArray arr, int idx) {

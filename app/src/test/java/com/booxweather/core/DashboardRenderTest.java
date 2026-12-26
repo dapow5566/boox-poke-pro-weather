@@ -50,10 +50,10 @@ public class DashboardRenderTest {
         long now = cal.getTimeInMillis();
 
         List<WeatherModels.HourlyPoint> hourly = Arrays.asList(
-                new WeatherModels.HourlyPoint("06時", 18, 0, 0.0, 2, "partly_cloudy"),
-                new WeatherModels.HourlyPoint("09時", 22, 4, 0.3, 1, "mostly_clear"),
-                new WeatherModels.HourlyPoint("12時", 25, 10, 0.4, 0, "clear"),
-                new WeatherModels.HourlyPoint("15時", 14, 100, 14.2, 65, "heavy_rain")
+                new WeatherModels.HourlyPoint("06時", 18, 16, 0, 0.0, 2, "partly_cloudy"),
+                new WeatherModels.HourlyPoint("09時", 22, 21, 4, 0.3, 1, "mostly_clear"),
+                new WeatherModels.HourlyPoint("12時", 25, 27, 10, 0.4, 0, "clear"),
+                new WeatherModels.HourlyPoint("15時", 14, 11, 100, 14.2, 65, "heavy_rain")
         );
         List<WeatherModels.DailyForecast> daily = Arrays.asList(
                 new WeatherModels.DailyForecast("2026-12-20", "週日", 16, 25, 4, 0.2, 2, "partly_cloudy", "多雲"),
@@ -80,19 +80,25 @@ public class DashboardRenderTest {
         assertTrue(containsSubstring(s.drawnTexts, "苗栗縣三義鄉"));
         assertTrue(containsSubstring(s.drawnTexts, "大雨特報"));
         assertTrue(containsSubstring(s.drawnTexts, "12%"));
-        // v1.0.8: ≥10% 與 ≥0.5mm 必顯示，<10% 或 <0.5mm 一律留白不顯示
+        // v1.0.9: 體感曲線圖例與線下體感數字（16°、27°、11°）必繪製
+        assertTrue(s.drawnTexts.contains("體感"));
+        assertTrue(s.drawnTexts.contains("16°"));
+        assertTrue(s.drawnTexts.contains("27°"));
+        assertTrue(s.drawnTexts.contains("11°"));
+        // v1.0.9: ≥10% 與 ≥0.5 純數字雨量必顯示，統一不顯示 mm 單位，且 <10% / <0.5 留白
         assertTrue(s.drawnTexts.contains("10%"));
         assertTrue(s.drawnTexts.contains("50%"));
         assertTrue(s.drawnTexts.contains("100%"));
-        assertTrue(s.drawnTexts.contains("14mm"));
-        assertTrue(s.drawnTexts.contains("3.6mm"));
-        assertTrue(s.drawnTexts.contains("1.8mm"));
-        assertTrue(s.drawnTexts.contains("37mm"));
+        assertTrue(s.drawnTexts.contains("14"));
+        assertTrue(s.drawnTexts.contains("3.6"));
+        assertTrue(s.drawnTexts.contains("1.8"));
+        assertTrue(s.drawnTexts.contains("37"));
+        assertFalse(containsSubstring(s.drawnTexts, "mm"));
         assertFalse(s.drawnTexts.contains("0%"));
         assertFalse(s.drawnTexts.contains("4%"));
-        assertFalse(s.drawnTexts.contains("0.3mm"));
-        assertFalse(s.drawnTexts.contains("0.4mm"));
-        assertFalse(s.drawnTexts.contains("0.2mm"));
+        assertFalse(s.drawnTexts.contains("0.3"));
+        assertFalse(s.drawnTexts.contains("0.4"));
+        assertFalse(s.drawnTexts.contains("0.2"));
     }
 
     private boolean containsSubstring(List<String> texts, String sub) {

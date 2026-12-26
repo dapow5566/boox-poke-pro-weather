@@ -72,13 +72,14 @@ public class CoreLogicTest {
     @Test
     public void testOpenMeteoParser() throws Exception {
         String url = OpenMeteoParser.buildForecastUrl(LocationConfig.defaultCityOne());
-        assertTrue(url.contains("precipitation_probability,precipitation"));
+        assertTrue(url.contains("temperature_2m,apparent_temperature,precipitation_probability,precipitation"));
         assertTrue(url.contains("precipitation_probability_max,precipitation_sum"));
 
         String forecast = "{"
                 + "\"current\":{\"time\":\"2026-12-19T06:30\",\"temperature_2m\":18.4,\"relative_humidity_2m\":76,\"apparent_temperature\":17.9,\"is_day\":1,\"weather_code\":2,\"wind_speed_10m\":9.5},"
                 + "\"hourly\":{\"time\":[\"2026-12-19T06:00\",\"2026-12-19T07:00\",\"2026-12-19T08:00\",\"2026-12-19T09:00\",\"2026-12-19T10:00\",\"2026-12-19T11:00\",\"2026-12-19T12:00\"],"
                 + "  \"temperature_2m\":[18,19,20,22,23,24,25],"
+                + "  \"apparent_temperature\":[16.5,17.5,18.5,21.0,22.0,23.5,26.5],"
                 + "  \"precipitation_probability\":[10,15,20,25,30,40,50],"
                 + "  \"precipitation\":[0.2,0.5,0.3,1.0,2.5,0.5,4.2],"
                 + "  \"weather_code\":[2,2,2,1,1,2,3]},"
@@ -107,22 +108,27 @@ public class CoreLogicTest {
         assertEquals(18.5, w.daily.get(0).precipSumMm, 0.01);
         assertEquals(0.0, w.daily.get(1).precipSumMm, 0.01);
         assertEquals(3, w.hourly.size());
-        // 驗證每 3 小時區間取最高降雨機率與累計總雨量(mm)
+        // 驗證每 3 小時區間取最高降雨機率、累計總雨量(mm)與逐時體感溫度
         assertEquals(20, w.hourly.get(0).precipProb);
         assertEquals(40, w.hourly.get(1).precipProb);
         assertEquals(50, w.hourly.get(2).precipProb);
         assertEquals(1.0, w.hourly.get(0).precipMm, 0.01);
         assertEquals(4.0, w.hourly.get(1).precipMm, 0.01);
         assertEquals(4.2, w.hourly.get(2).precipMm, 0.01);
+        assertEquals(16.5, w.hourly.get(0).apparentTemp, 0.01);
+        assertEquals(21.0, w.hourly.get(1).apparentTemp, 0.01);
+        assertEquals(26.5, w.hourly.get(2).apparentTemp, 0.01);
 
-        // 向下相容：舊版快取缺少 precipitation / precipitation_sum 時應安全回傳 0.0
+        // 向下相容：舊版快取缺少 apparent_temperature / precipitation / precipitation_sum 時應安全回傳 NaN / 0.0
         String legacyForecast = forecast
+                .replace("\"apparent_temperature\":[16.5,17.5,18.5,21.0,22.0,23.5,26.5],", "")
                 .replace("\"precipitation\":[0.2,0.5,0.3,1.0,2.5,0.5,4.2],", "")
                 .replace("\"precipitation_sum\":[3.4,18.5,0.0],", "");
         WeatherModels.CityWeather legacy = OpenMeteoParser.parse(LocationConfig.defaultCityOne(), legacyForecast, aqi, 1797633000000L);
         assertEquals(0.0, legacy.todayPrecipMm, 0.001);
         assertEquals(0.0, legacy.hourly.get(0).precipMm, 0.001);
         assertEquals(0.0, legacy.daily.get(0).precipSumMm, 0.001);
+        assertTrue(Double.isNaN(legacy.hourly.get(0).apparentTemp));
     }
 
     @Test
