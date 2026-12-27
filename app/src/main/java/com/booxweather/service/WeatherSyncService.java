@@ -102,8 +102,9 @@ public final class WeatherSyncService extends Service {
         LocalCacheStore cache = new LocalCacheStore(this);
         WifiController wifi = new WifiController(this);
 
-        // 方案 A：只要開啟「更新完成自動關閉 Wi-Fi」，每次同步完就自動關閉 Wi-Fi 以最大化省電（不因螢幕常亮而一直開著 Wi-Fi）
+        // 網路抓取完成後立即關閉 Wi-Fi，不等離線 PNG 匯出，並儘早關閉無聲鬧鐘避免 DeskClock 空轉
         boolean shouldTurnOffWifi = prefs.isAutoToggleWifi();
+        boolean wifiReleased = false;
         boolean success = false;
         String statusNotice = "";
 
@@ -141,6 +142,10 @@ public final class WeatherSyncService extends Service {
                 List<WeatherModels.WeatherAlert> alerts = http.fetchNcdrAlerts(keywords, now);
                 cache.saveAlerts(alerts);
 
+                // 所有網路請求已完成：立刻關閉 Wi-Fi 再進行離線 PNG 壓縮匯出，節省無線電耗電
+                wifi.releaseAndMaybeTurnOff(shouldTurnOffWifi);
+                wifiReleased = true;
+
                 // 選配：輸出待機圖檔供舊版 BOOX 待機畫面使用
                 if (prefs.isExportScreensaverPng()) {
                     exportScreensaverPng(w1, w2, alerts, now, prefs);
@@ -153,17 +158,19 @@ public final class WeatherSyncService extends Service {
             statusNotice = "連線失敗(" + hm.format(new Date()) + ") " + cause + " [" + Tls12HttpClient.getSslDiagnosticSummary() + "]";
             prefs.setLastStatusNotice(statusNotice);
         } finally {
-            wifi.releaseAndMaybeTurnOff(shouldTurnOffWifi);
+            if (!wifiReleased) {
+                wifi.releaseAndMaybeTurnOff(shouldTurnOffWifi);
+            }
             AlarmScheduler.scheduleNext(this);
 
             // 最終同步廣播（含 NCDR 警特報或錯誤診斷訊息）
             sendUpdateBroadcast(success, statusNotice);
 
-            // 若由系統無聲鬧鐘喚醒，同步完成後自動關閉無聲鬧鐘並切回全螢幕天氣看板
+            // 若由系統無聲鬧鐘喚醒，同步完成後立即關閉無聲鬧鐘並切回全螢幕天氣看板
             if (dismissDeskClock) {
                 OnyxDeskClockBridge.dismissWeatherAlarm(this, deskClockLabel);
                 try {
-                    Thread.sleep(600L);
+                    Thread.sleep(300L);
                 } catch (InterruptedException ignored) {
                 }
             }

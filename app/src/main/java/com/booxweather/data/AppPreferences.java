@@ -31,6 +31,7 @@ public final class AppPreferences {
     private static final String KEY_WAKE_LOG = "wake_event_log";
     private static final String KEY_LAST_TRIGGERED_MINUTE = "last_triggered_minute_key";
     private static final String KEY_TEST_TARGET_MINUTE = "test_target_minute_key";
+    private static final String KEY_MIGRATED_DEEP_SLEEP_V110 = "migrated_deep_sleep_v110";
 
     private final SharedPreferences prefs;
 
@@ -89,8 +90,20 @@ public final class AppPreferences {
     }
 
     public boolean isKeepScreenOn() {
-        // BOOX 3.3.2 系統封鎖第三方休眠鬧鐘，預設啟用「前景常駐防休眠＋關背光＋自動關 Wi-Fi」確保 100% 準時更新
-        return prefs.getBoolean(KEY_KEEP_SCREEN_ON, true);
+        // 已採用 BOOX 系統無聲鬧鐘硬體喚醒，預設關閉防休眠以允許進入真正的深度休眠（極致省電）
+        return prefs.getBoolean(KEY_KEEP_SCREEN_ON, false);
+    }
+
+    /**
+     * 一次性升級遷移（v1.0.10）：將舊版遺留的「前景常駐防休眠」改為預設關閉，釋放深度休眠省電能力。
+     */
+    public void migrateDeepSleepDefaultIfNeeded() {
+        if (!prefs.getBoolean(KEY_MIGRATED_DEEP_SLEEP_V110, false)) {
+            prefs.edit()
+                    .putBoolean(KEY_KEEP_SCREEN_ON, false)
+                    .putBoolean(KEY_MIGRATED_DEEP_SLEEP_V110, true)
+                    .apply();
+        }
     }
 
     public void setKeepScreenOn(boolean enabled) {

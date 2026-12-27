@@ -86,6 +86,7 @@ public final class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
 
         prefs = new AppPreferences(this);
+        prefs.migrateDeepSleepDefaultIfNeeded();
         cache = new LocalCacheStore(this);
 
         applyWindowFlags(getIntent());
@@ -344,13 +345,13 @@ public final class MainActivity extends Activity {
         acquireTemporaryScreenWakeLock();
         renderFromCache(true);
 
-        // 等待電子紙全刷定型約 8 秒後釋放喚醒鎖，讓 BOOX 自動回歸省電休眠（搭配透明待機保留最新畫面）
+        // 等待電子紙防殘影全刷定型約 3 秒後釋放喚醒鎖，讓 BOOX 盡快回歸深度休眠
         mainHandler.postDelayed(new Runnable() {
             @Override
             public void run() {
                 releaseScreenWakeLock();
             }
-        }, 8_000L);
+        }, 3_000L);
     }
 
     @SuppressWarnings("deprecation")
@@ -363,7 +364,7 @@ public final class MainActivity extends Activity {
                     "BooxWeather:ScreenRefresh"
             );
             screenWakeLock.setReferenceCounted(false);
-            screenWakeLock.acquire(12_000L);
+            screenWakeLock.acquire(5_000L);
         }
     }
 
