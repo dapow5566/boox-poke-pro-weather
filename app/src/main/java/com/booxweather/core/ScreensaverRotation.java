@@ -26,6 +26,24 @@ public final class ScreensaverRotation {
         }
     }
 
+    /**
+     * BOOX Poke Pro (ro.sf.hwrotation=270) 系統底層 /data/local/assets/images/standby-1..3.png
+     * 直接對應實體橫向面板（1448×1072）：實機驗證一般橫向為 0°、反向橫向（旋轉 180°）為 180°。
+     */
+    public static int resolveBooxStandbyDegrees(int mode, boolean reverseLandscape) {
+        switch (mode) {
+            case MODE_CW_90:
+                return 0;
+            case MODE_CCW_90:
+                return 180;
+            case MODE_NONE:
+                return 0;
+            case MODE_AUTO:
+            default:
+                return reverseLandscape ? 180 : 0;
+        }
+    }
+
     public static String labelForMode(int mode) {
         switch (mode) {
             case MODE_CW_90:

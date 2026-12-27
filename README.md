@@ -22,7 +22,7 @@
   - 拔掉 USB 線後，BOOX 在 5 秒無觸控即自動進入硬體 `[standby]` 深度省電；到點瞬間由系統無聲鬧鐘硬體喚醒 → 自動開啟 Wi-Fi 抓兩地天氣與警特報 → 自動關閉無聲鬧鐘並跳回全螢幕看板黑白全刷去殘影 → 自動關閉 Wi-Fi → 5 秒後回到 `[standby]`。
   - 亦同時支援前景 `ACTION_TIME_TICK` 逾期補觸發與插電常駐模式。
 - **Android 6.0 現代 HTTPS 修補**：內建最新 Mozilla `cacert.pem` 憑證束，採逐張抽取 `BEGIN/END CERTIFICATE` 解析（`PemCertLoader`）並強制 TLS 1.2，解決 Android 6.0 舊系統缺少 Let's Encrypt `ISRG Root X1` 與無法解析新版 Ed25519 憑證的問題。
-- **自動旋轉 90° 滿版待機圖匯出**：同步將 1448×1072 橫式看板旋轉為 BOOX 原生 **1072×1448** 滿版 PNG 至 `/Pictures/BooxWeather/screensaver.png`（支援自動配合橫向方向／順時針 90°／逆時針 90°／不旋轉四種模式）。
+- **免 Root 自動同步 BOOX 系統待機圖（屏保 1–3）＋真正深度休眠（v1.0.11）**：每次更新完天氣除匯出 `/Pictures/BooxWeather/screensaver.png` 外，亦自動偵測並原地覆寫 BOOX 系統底層 `/data/local/assets/images/standby-1..3.png`（精準對應實體 1448×1072 方向），**即使韌體無透明屏保，進入真正深度休眠時也能永遠顯示最新天氣看板**，大幅拉長純電池續航。
 - **本機輕量編譯（免裝 Android Studio）**：內附全自動 PowerShell 腳本，於專案內建置可攜式 JDK 17 + Gradle 8.7 + Android SDK 一鍵測試與產出簽名 APK。
 
 ## 專案目錄結構

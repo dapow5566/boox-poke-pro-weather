@@ -383,7 +383,7 @@ public final class SettingsActivity extends Activity {
         cbAutoWifi = makeCheck("更新完自動關閉 Wi-Fi（平時斷網極致省電・推薦）", prefs.isAutoToggleWifi());
         cbKeepScreenOn = makeCheck("前景常駐防休眠（僅插電常亮用；拔線純電池請取消勾選以進深度休眠省電）", prefs.isKeepScreenOn());
         cbReverseLandscape = makeCheck("橫向畫面旋轉 180°（依 USB 充電線方向調整）", prefs.isReverseLandscape());
-        cbExportScreensaver = makeCheck("同步匯出滿版待機圖至 /Pictures/BooxWeather/screensaver.png", prefs.isExportScreensaverPng());
+        cbExportScreensaver = makeCheck("自動同步 BOOX 系統待機圖（屏保 1–3 與 /Pictures/BooxWeather）", prefs.isExportScreensaverPng());
 
         powerCard.addView(cbAutoWifi);
         powerCard.addView(cbKeepScreenOn);

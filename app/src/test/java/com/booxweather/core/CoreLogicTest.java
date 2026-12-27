@@ -194,6 +194,12 @@ public class CoreLogicTest {
         assertEquals(90, ScreensaverRotation.resolveDegrees(ScreensaverRotation.MODE_CW_90, true));
         assertEquals(270, ScreensaverRotation.resolveDegrees(ScreensaverRotation.MODE_CCW_90, false));
         assertEquals(0, ScreensaverRotation.resolveDegrees(ScreensaverRotation.MODE_NONE, false));
+
+        // BOOX 實體面板 standby-1..3.png 原生方向（實機驗證：一般橫向 0°、反向橫向 180°）
+        assertEquals(0, ScreensaverRotation.resolveBooxStandbyDegrees(ScreensaverRotation.MODE_AUTO, false));
+        assertEquals(180, ScreensaverRotation.resolveBooxStandbyDegrees(ScreensaverRotation.MODE_AUTO, true));
+        assertEquals(0, ScreensaverRotation.resolveBooxStandbyDegrees(ScreensaverRotation.MODE_CW_90, true));
+        assertEquals(180, ScreensaverRotation.resolveBooxStandbyDegrees(ScreensaverRotation.MODE_CCW_90, false));
     }
 
     @Test
